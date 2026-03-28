@@ -34,7 +34,7 @@ static char const TAG[] = "speedtest";
 #define NVS_NAMESPACE   "speedtest"
 #define NVS_KEY_URL     "url"
 #define MAX_URL_LEN     256
-#define DOWNLOAD_BUF_SZ 4096
+#define DOWNLOAD_BUF_SZ 8192
 #define TEST_DURATION_S 10
 #define PING_COUNT      3
 
