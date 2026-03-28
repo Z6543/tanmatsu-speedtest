@@ -1,0 +1,9 @@
+dependencies:
+  idf: ">=5.5.0"
+  badgeteam/badge-bsp: "^0.8.0"
+  lvgl:
+    git: https://github.com/Orange-Murker/lvgl.git
+    version: badge
+  espressif/libpng: "^1.6.39~1"
+  nicolaielectronics/tanmatsu-wifi: "^1.1.2"
+  nicolaielectronics/wifi-manager: ">=0.3.0"
