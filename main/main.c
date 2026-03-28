@@ -310,7 +310,7 @@ static void speedtest_task(void* arg) {
     esp_http_client_config_t config = {
         .url = url_buf,
         .timeout_ms = 5000,
-        .buffer_size = 8192,
+        .buffer_size = 16384,
     };
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (client == NULL) {
