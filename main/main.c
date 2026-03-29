@@ -22,8 +22,10 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "ping/ping_sock.h"
+#include "bsp/power.h"
 #include "wifi_connection.h"
 #include "wifi_remote.h"
+#include "zh4ck_w5500_ethernet.h"
 #include "widgets/bar/lv_bar.h"
 #include "widgets/button/lv_button.h"
 #include "widgets/label/lv_label.h"
@@ -85,22 +87,54 @@ static esp_err_t save_url_to_nvs(const char* url) {
     return err;
 }
 
-// --- WiFi ---
+// --- Network ---
 
-static bool init_wifi(void) {
+static bool wifi_initialized = false;
+
+static bool init_network(void) {
+    bool network_ok = false;
+
+    // Try WiFi first
     ESP_LOGI(TAG, "Initializing WiFi radio...");
-    if (wifi_remote_initialize() != ESP_OK) {
-        ESP_LOGE(TAG, "WiFi radio not responding");
-        return false;
+    if (wifi_remote_initialize() == ESP_OK) {
+        wifi_connection_init_stack();
+        wifi_initialized = true;
+        ESP_LOGI(TAG, "Connecting to stored WiFi networks...");
+        if (wifi_connect_try_all() == ESP_OK) {
+            ESP_LOGI(TAG, "WiFi connected");
+            network_ok = true;
+        } else {
+            ESP_LOGW(TAG, "Failed to connect to any WiFi network");
+        }
+    } else {
+        bsp_power_set_radio_state(BSP_POWER_RADIO_STATE_OFF);
+        ESP_LOGW(TAG, "WiFi radio not responding");
     }
-    wifi_connection_init_stack();
-    ESP_LOGI(TAG, "Connecting to stored WiFi networks...");
-    if (wifi_connect_try_all() != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to connect to any WiFi network");
-        return false;
+
+    // Init netif/event loop if WiFi stack didn't do it
+    if (!wifi_initialized) {
+        esp_netif_init();
+        esp_event_loop_create_default();
     }
-    ESP_LOGI(TAG, "WiFi connected");
-    return true;
+
+    // Try Ethernet (W5500 on J4 PMOD) as fallback
+    esp_err_t eth_res = ethernet_init();
+    if (eth_res == ESP_OK) {
+        ESP_LOGI(TAG, "Ethernet initialized, waiting for IP...");
+        if (!network_ok) {
+            for (int i = 0; i < 50 && !ethernet_connected(); i++) {
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
+            if (ethernet_connected()) {
+                ESP_LOGI(TAG, "Ethernet connected");
+                network_ok = true;
+            }
+        }
+    } else if (eth_res != ESP_ERR_NOT_FOUND) {
+        ESP_LOGW(TAG, "Ethernet init failed: %s", esp_err_to_name(eth_res));
+    }
+
+    return network_ok;
 }
 
 // --- ICMP Ping ---
@@ -547,14 +581,14 @@ void app_main(void) {
         display_lcd_panel, display_lcd_panel_io, input_event_queue
     );
 
-    // Initialize WiFi
-    bool wifi_ok = init_wifi();
+    // Initialize network (WiFi + Ethernet fallback)
+    bool wifi_ok = init_network();
 
     // Build UI
     build_ui();
 
     if (!wifi_ok) {
-        ui_set_status("Error: WiFi not connected");
+        ui_set_status("Error: no network");
     } else {
         ui_set_status("Status: ready");
     }

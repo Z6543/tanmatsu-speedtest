@@ -20,6 +20,7 @@ idf_component_register(
 		badge-bsp
 		tanmatsu-wifi
 		nicolaielectronics__wifi-manager
+		zh4ck-w5500-ethernet
 		${extra_requires}
 	INCLUDE_DIRS
 		"."
