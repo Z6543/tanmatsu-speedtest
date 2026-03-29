@@ -76,6 +76,7 @@ esp_err_t ethernet_init(void) {
         .sclk_io_num = W5500_PIN_SCK,
         .quadwp_io_num = -1,
         .quadhd_io_num = -1,
+        .max_transfer_sz = 1600,
     };
     esp_err_t ret = spi_bus_initialize(
         W5500_SPI_HOST, &spi_cfg, SPI_DMA_CH_AUTO);
