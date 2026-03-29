@@ -131,6 +131,7 @@ esp_err_t ethernet_init(void) {
 
     eth_mac_config_t mac_cfg = ETH_MAC_DEFAULT_CONFIG();
     mac_cfg.rx_task_stack_size = 8192;
+    mac_cfg.rx_task_prio = 20;
     eth_phy_config_t phy_cfg = ETH_PHY_DEFAULT_CONFIG();
     phy_cfg.reset_gpio_num = W5500_PIN_RST;
     phy_cfg.phy_addr = 1;
